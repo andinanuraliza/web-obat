@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Info Ketersediaan Obat</title>
+<style>
+body{font-family:Arial;background:#f0f7ff;margin:0;padding:15px}
+h1{text-align:center}
+.card{background:white;padding:15px;border-radius:12px;margin-bottom:15px;box-shadow:0 2px 8px #ddd}
+.stats{display:flex;gap:10px;text-align:center}
+.stats div{flex:1;background:white;padding:12px;border-radius:12px}
+input,select{width:100%;padding:10px;margin:5px 0;border:1px solid #ccc;border-radius:8px;box-sizing:border-box}
+button{padding:10px 15px;border:none;border-radius:8px;cursor:pointer}
+.btn-simpan{background:#2563eb;color:white;width:100%}
+.btn-edit{background:#f59e0b;color:white}
+.btn-hapus{background:#ef4444;color:white}
+table{width:100%;border-collapse:collapse}
+th,td{padding:8px;border-bottom:1px solid #eee;text-align:left;font-size:14px}
+.badge{padding:4px 8px;border-radius:20px;font-size:12px;color:white}
+.hijau{background:#22c55e}.kuning{background:#eab308}.merah{background:#ef4444}
+</style>
+</head>
+<body>
+<h1>💊 Informasi Ketersediaan Obat</h1>
+<p style="text-align:center">Pantau stok obat secara real-time</p>
+
+<div class="stats">
+<div><b id="tTersedia">0</b><br>Obat Tersedia</div>
+<div><b id="tTerbatas">0</b><br>Stok Terbatas</div>
+<div><b id="tKosong">0</b><br>Tidak Tersedia</div>
+</div>
+
+<div class="card">
+<h3>Tambah Data Obat</h3>
+<input id="nama" placeholder="Nama obat, contoh: Paracetamol">
+<select id="kategori"><option>Obat Bebas</option><option>Obat Keras</option><option>Antibiotik</option><option>Vitamin</option></select>
+<input id="stok" type="number" placeholder="Jumlah stok">
+<input id="batas" type="number" placeholder="Batas stok minimum">
+<button class="btn-simpan" onclick="simpan()">Tambah Obat</button>
+</div>
+
+<div class="card">
+<input id="cari" placeholder="🔍 Cari nama obat..." oninput="tampil()">
+<select id="filter" onchange="tampil()"><option value="semua">Semua status</option><option value="Tersedia">Tersedia</option><option value="Stok Terbatas">Stok Terbatas</option><option value="Tidak Tersedia">Tidak Tersedia</option></select>
+<table><thead><tr><th>Nama Obat</th><th>Kategori</th><th>Stok</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="list"></tbody></table>
+</div>
+
+<script>
+let data = JSON.parse(localStorage.getItem('obat')||'[]');
+let editIndex = -1;
+if(data.length==0){ data=[
+{nama:'Paracetamol 500mg',kategori:'Obat Bebas',stok:120,batas:20},
+{nama:'Amoxicillin 500mg',kategori:'Antibiotik',stok:15,batas:20},
+{nama:'Vitamin C 1000mg',kategori:'Vitamin',stok:0,batas:10}]; simpanKeStorage(); }
+
+function statusObat(o){ if(o.stok==0) return 'Tidak Tersedia'; if(o.stok<=o.batas) return 'Stok Terbatas'; return 'Tersedia'; }
+function simpanKeStorage(){ localStorage.setItem('obat',JSON.stringify(data)); }
+function simpan(){
+let nama=document.getElementById('nama').value;
+let kategori=document.getElementById('kategori').value;
+let stok=parseInt(document.getElementById('stok').value||0);
+let batas=parseInt(document.getElementById('batas').value||0);
+if(!nama) return alert('Isi nama obat dulu!');
+let obj={nama,kategori,stok,batas};
+if(editIndex>=0){ data[editIndex]=obj; editIndex=-1; } else data.push(obj);
+simpanKeStorage(); tampil();
+document.getElementById('nama').value=''; document.getElementById('stok').value=''; document.getElementById('batas').value='';
+}
+function hapus(i){ if(confirm('Hapus obat ini?')){ data.splice(i,1); simpanKeStorage(); tampil(); } }
+function edit(i){
+let o=data[i]; document.getElementById('nama').value=o.nama; document.getElementById('kategori').value=o.kategori; document.getElementById('stok').value=o.stok; document.getElementById('batas').value=o.batas; editIndex=i; window.scrollTo(0,0);
+}
+function tampil(){
+let q=document.getElementById('cari').value.toLowerCase();
+let f=document.getElementById('filter').value;
+let html=''; let t1=0,t2=0,t3=0;
+data.forEach((o,idx)=>{
+let s=statusObat(o);
+if(s=='Tersedia') t1++; if(s=='Stok Terbatas') t2++; if(s=='Tidak Tersedia') t3++;
+if(q && !o.nama.toLowerCase().includes(q)) return;
+if(f!='semua' && s!=f) return;
+let cls=s=='Tersedia'?'hijau':s=='Stok Terbatas'?'kuning':'merah';
+html+=`<tr><td>${o.nama}</td><td>${o.kategori}</td><td>${o.stok}</td><td><span class="badge ${cls}">${s}</span></td><td><button class="btn-edit" onclick="edit(${idx})">Edit</button> <button class="btn-hapus" onclick="hapus(${idx})">Hapus</button></td></tr>`;
+});
+document.getElementById('list').innerHTML=html||'<tr><td colspan=5>Tidak ada data</td></tr>';
+document.getElementById('tTersedia').innerText=t1; document.getElementById('tTerbatas').innerText=t2; document.getElementById('tKosong').innerText=t3;
+}
+tampil();
+</script>
+</body>
+</html>
